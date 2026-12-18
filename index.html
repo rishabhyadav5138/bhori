@@ -4,151 +4,148 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BHORI Photo Studio</title>
+<title>BHORI Photo Studio V2</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080a14;color:white;font-family:Arial,sans-serif}
-header{padding:20px 6%;background:#101326;border-bottom:1px solid #292d49;display:flex;justify-content:space-between;align-items:center}
+header{padding:18px 6%;background:#101326;border-bottom:1px solid #292d49;display:flex;justify-content:space-between;align-items:center}
 .logo{font-size:27px;font-weight:900;color:#43d9ff}
-main{max-width:1100px;margin:auto;padding:25px 16px}
+main{max-width:1150px;margin:auto;padding:22px 16px}
 h1{text-align:center;color:#49dfff}
 .sub{text-align:center;color:#aeb5d1}
-.editor{display:grid;grid-template-columns:1fr 280px;gap:20px;margin-top:28px}
-.preview,.panel{background:#13182b;border:1px solid #303956;border-radius:17px;padding:18px}
+.editor{display:grid;grid-template-columns:1fr 290px;gap:18px;margin-top:25px}
+.preview,.panel{background:#13182b;border:1px solid #303956;border-radius:17px;padding:16px}
 #stage{min-height:350px;display:flex;align-items:center;justify-content:center;background:#090d19;border-radius:12px;overflow:hidden}
-canvas{max-width:100%;max-height:65vh;object-fit:contain}
+canvas{max-width:100%;max-height:60vh;object-fit:contain}
 #empty{color:#8992ad;text-align:center;padding:30px}
-button,.upload{border:0;border-radius:10px;padding:13px 17px;background:linear-gradient(100deg,#6744ff,#00bde9);color:white;font-weight:bold;cursor:pointer}
-.upload{display:inline-block;margin-bottom:15px}
+button,.upload{border:0;border-radius:9px;padding:11px 13px;background:linear-gradient(100deg,#6744ff,#00bde9);color:white;font-weight:bold;cursor:pointer}
+.upload{display:inline-block;margin-bottom:13px}
 input[type=file]{display:none}
-.control{margin:20px 0}
-.control label{display:flex;justify-content:space-between;margin-bottom:10px;font-size:14px}
+.control{margin:17px 0}
+.control label{display:flex;justify-content:space-between;margin-bottom:9px;font-size:13px}
 input[type=range]{width:100%;accent-color:#36d7ff}
-.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
-.actions button{flex:1;min-width:95px}
+.actions,.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.actions button,.tools button{flex:1;min-width:85px}
+.panel h3{color:#4cddff;margin-top:8px}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .filters button{background:#292d49}
-.panel h3{color:#4cddff}
-button:active{transform:scale(.97)}
-@media(max-width:700px){.editor{grid-template-columns:1fr}.panel{order:2}#stage{min-height:260px}}
+#textInput{width:100%;padding:11px;border-radius:8px;border:1px solid #454d72;background:#090d19;color:white;margin:10px 0}
+.note{font-size:12px;color:#aeb5d1;line-height:1.5}
+@media(max-width:700px){.editor{grid-template-columns:1fr}#stage{min-height:260px}.panel{order:2}}
 </style>
 </head>
 <body>
-<header><div class="logo">✦ BHORI</div><span>PHOTO STUDIO</span></header>
+<header><div class="logo">✦ BHORI</div><span>PHOTO STUDIO V2</span></header>
 <main>
 <h1>BHORI Photo Editor</h1>
-<p class="sub">Make every picture special.</p>
-
+<p class="sub">Create something amazing.</p>
 <div class="editor">
 <section class="preview">
 <label class="upload" for="file">＋ Upload Photo</label>
 <input id="file" type="file" accept="image/*">
-<div id="stage">
-<div id="empty">Your photo will appear here.</div>
-<canvas id="canvas" hidden></canvas>
-</div>
+<div id="stage"><div id="empty">Upload a photo to begin editing.</div><canvas id="canvas" hidden></canvas></div>
 <div class="actions">
 <button id="left">↶ Rotate</button>
 <button id="right">↷ Rotate</button>
+<button id="flipH">↔ Flip H</button>
+<button id="flipV">↕ Flip V</button>
+<button id="undo">Undo</button>
+<button id="redo">Redo</button>
 <button id="reset">Reset</button>
 <button id="download">Download</button>
 </div>
 </section>
-
 <section class="panel">
 <h3>Adjustments</h3>
-<div class="control">
-<label>Brightness <span id="bv">100%</span></label>
-<input id="brightness" type="range" min="0" max="200" value="100">
-</div>
-<div class="control">
-<label>Contrast <span id="cv">100%</span></label>
-<input id="contrast" type="range" min="0" max="200" value="100">
-</div>
-<div class="control">
-<label>Saturation <span id="sv">100%</span></label>
-<input id="saturation" type="range" min="0" max="200" value="100">
-</div>
+<div class="control"><label>Brightness <span id="bv">100%</span></label><input id="brightness" type="range" min="0" max="200" value="100"></div>
+<div class="control"><label>Contrast <span id="cv">100%</span></label><input id="contrast" type="range" min="0" max="200" value="100"></div>
+<div class="control"><label>Saturation <span id="sv">100%</span></label><input id="saturation" type="range" min="0" max="200" value="100"></div>
 <h3>Filters</h3>
 <div class="filters">
-<button data-filter="none">Original</button>
-<button data-filter="grayscale">B&W</button>
-<button data-filter="sepia">Vintage</button>
-<button data-filter="warm">Warm</button>
+<button data-filter="none">Original</button><button data-filter="grayscale">B&W</button><button data-filter="sepia">Vintage</button><button data-filter="warm">Warm</button>
+</div>
+<h3>Crop</h3>
+<div class="tools">
+<button id="cropStart">Start Crop</button><button id="cropApply">Apply Crop</button><button id="cropCancel">Cancel</button>
+</div>
+<p class="note">Enter crop mode, then drag across the photo to select an area.</p>
+<h3>Add Text</h3>
+<input id="textInput" placeholder="Write your text">
+<div class="tools"><button id="addText">Add Text</button><button id="clearText">Clear Text</button></div>
+<h3>Stickers</h3>
+<div class="tools">
+<button data-sticker="❤️">❤️</button><button data-sticker="⭐">⭐</button><button data-sticker="🔥">🔥</button><button data-sticker="✨">✨</button>
 </div>
 </section>
 </div>
 </main>
 <script>
-const file=document.getElementById('file');
-const canvas=document.getElementById('canvas');
-const ctx=canvas.getContext('2d');
-const empty=document.getElementById('empty');
-let img=new Image(),loaded=false,angle=0,filter='none';
-let brightness=100,contrast=100,saturation=100;
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+const file=document.getElementById('file'),empty=document.getElementById('empty');
+let img=new Image(),loaded=false,angle=0,flipH=false,flipV=false;
+let brightness=100,contrast=100,saturation=100,filter='none';
+let overlays=[],history=[],future=[],cropMode=false,selection=null,drag=null;
 
+function state(){return {angle,flipH,flipV,brightness,contrast,saturation,filter,overlays:JSON.parse(JSON.stringify(overlays))};}
+function save(){if(!loaded)return;history.push(state());if(history.length>30)history.shift();future=[];}
+function restore(s){angle=s.angle;flipH=s.flipH;flipV=s.flipV;brightness=s.brightness;contrast=s.contrast;saturation=s.saturation;filter=s.filter;overlays=s.overlays;updateSliders();render();}
+function updateSliders(){
+['brightness','contrast','saturation'].forEach(k=>document.getElementById(k).value=window[k]);
+['bv','cv','sv'].forEach((k,i)=>document.getElementById(k).textContent=[brightness,contrast,saturation][i]+'%');
+}
+function dimensions(){let swap=Math.abs(angle)%180===90;return {w:swap?img.height:img.width,h:swap?img.width:img.height};}
 function render(){
 if(!loaded)return;
-const swap=Math.abs(angle)%180===90;
-canvas.width=swap?img.height:img.width;
-canvas.height=swap?img.width:img.height;
-ctx.save();
-ctx.translate(canvas.width/2,canvas.height/2);
-ctx.rotate(angle*Math.PI/180);
+let d=dimensions();canvas.width=d.w;canvas.height=d.h;
+ctx.clearRect(0,0,d.w,d.h);ctx.save();ctx.translate(d.w/2,d.h/2);
+ctx.rotate(angle*Math.PI/180);ctx.scale(flipH?-1:1,flipV?-1:1);
 let f=`brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;
 if(filter==='grayscale')f+=' grayscale(1)';
 if(filter==='sepia')f+=' sepia(1)';
 if(filter==='warm')f+=' sepia(.35) saturate(1.3)';
-ctx.filter=f;
-ctx.drawImage(img,-img.width/2,-img.height/2);
+ctx.filter=f;ctx.drawImage(img,-img.width/2,-img.height/2);ctx.restore();
+ctx.filter='none';
+overlays.forEach(o=>{
+ctx.save();ctx.font=`bold ${o.size}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';
+if(o.type==='text'){ctx.fillStyle=o.color;ctx.fillText(o.value,o.x*d.w,o.y*d.h);}
+else{ctx.font=`${o.size}px Arial`;ctx.fillText(o.value,o.x*d.w,o.y*d.h);}
 ctx.restore();
+});
+if(selection){ctx.save();ctx.strokeStyle='#35ddff';ctx.lineWidth=3;ctx.setLineDash([8,5]);ctx.strokeRect(selection.x,selection.y,selection.w,selection.h);ctx.restore();}
 }
 file.onchange=e=>{
-const f=e.target.files[0];
-if(!f)return;
-if(!f.type.startsWith('image/'))return alert('Please select an image.');
-const url=URL.createObjectURL(f);
-img.onload=()=>{
-loaded=true;angle=0;
-brightness=contrast=saturation=100;filter='none';
-['brightness','contrast','saturation'].forEach(id=>document.getElementById(id).value=100);
-document.getElementById('bv').textContent='100%';
-document.getElementById('cv').textContent='100%';
-document.getElementById('sv').textContent='100%';
-empty.hidden=true;canvas.hidden=false;render();URL.revokeObjectURL(url);
+let f=e.target.files[0];if(!f)return;
+if(!f.type.startsWith('image/'))return alert('Choose an image.');
+let url=URL.createObjectURL(f);img.onload=()=>{
+loaded=true;angle=0;flipH=flipV=false;brightness=contrast=saturation=100;filter='none';overlays=[];history=[];future=[];updateSliders();empty.hidden=true;canvas.hidden=false;render();URL.revokeObjectURL(url);
+};img.onerror=()=>alert('Image could not be opened.');img.src=url;
 };
-img.onerror=()=>alert('Could not open this image.');
-img.src=url;
+function slider(id,key,label){document.getElementById(id).oninput=e=>{if(!loaded)return;window[key]=Number(e.target.value);document.getElementById(label).textContent=e.target.value+'%';render();};}
+slider('brightness','brightness','bv');slider('contrast','contrast','cv');slider('saturation','saturation','sv');
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{if(!loaded)return;save();filter=b.dataset.filter;render();});
+document.getElementById('left').onclick=()=>{if(!loaded)return;save();angle-=90;render();};
+document.getElementById('right').onclick=()=>{if(!loaded)return;save();angle+=90;render();};
+document.getElementById('flipH').onclick=()=>{if(!loaded)return;save();flipH=!flipH;render();};
+document.getElementById('flipV').onclick=()=>{if(!loaded)return;save();flipV=!flipV;render();};
+document.getElementById('undo').onclick=()=>{if(!history.length)return;future.push(state());restore(history.pop());};
+document.getElementById('redo').onclick=()=>{if(!future.length)return;history.push(state());restore(future.pop());};
+document.getElementById('reset').onclick=()=>{if(!loaded)return;save();angle=0;flipH=flipV=false;brightness=contrast=saturation=100;filter='none';overlays=[];selection=null;updateSliders();render();};
+document.getElementById('addText').onclick=()=>{if(!loaded)return;let v=document.getElementById('textInput').value.trim();if(!v)return alert('Enter text first.');save();overlays.push({type:'text',value:v,x:.5,y:.5,size:Math.max(24,canvas.width*.055),color:'#ffffff'});render();};
+document.getElementById('clearText').onclick=()=>{if(!loaded)return;save();overlays=[];render();};
+document.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{if(!loaded)return;save();overlays.push({type:'sticker',value:b.dataset.sticker,x:.5,y:.5,size:Math.max(35,canvas.width*.08)});render();});
+function point(e){let r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};}
+canvas.onpointerdown=e=>{if(!cropMode||!loaded)return;drag=point(e);selection={x:drag.x,y:drag.y,w:0,h:0};canvas.setPointerCapture(e.pointerId);render();};
+canvas.onpointermove=e=>{if(!drag||!cropMode)return;let p=point(e);selection={x:Math.min(drag.x,p.x),y:Math.min(drag.y,p.y),w:Math.abs(p.x-drag.x),h:Math.abs(p.y-drag.y)};render();};
+canvas.onpointerup=()=>{drag=null;};
+document.getElementById('cropStart').onclick=()=>{if(!loaded)return;cropMode=true;selection=null;alert('Drag on the image to select crop area.');};
+document.getElementById('cropCancel').onclick=()=>{cropMode=false;selection=null;render();};
+document.getElementById('cropApply').onclick=()=>{
+if(!loaded||!selection||selection.w<5||selection.h<5)return alert('Select a crop area first.');
+save();let s=selection,tmp=document.createElement('canvas');tmp.width=Math.round(s.w);tmp.height=Math.round(s.h);
+tmp.getContext('2d').drawImage(canvas,s.x,s.y,s.w,s.h,0,0,tmp.width,tmp.height);
+let data=tmp.toDataURL();img.onload=()=>{angle=0;flipH=flipV=false;overlays=[];selection=null;cropMode=false;render();};img.src=data;
 };
-function slider(id,key,label){
-document.getElementById(id).oninput=e=>{
-window[key]=Number(e.target.value);
-document.getElementById(label).textContent=e.target.value+'%';
-render();
-};
-}
-slider('brightness','brightness','bv');
-slider('contrast','contrast','cv');
-slider('saturation','saturation','sv');
-document.querySelectorAll('[data-filter]').forEach(b=>{
-b.onclick=()=>{filter=b.dataset.filter;render()};
-});
-document.getElementById('left').onclick=()=>{if(loaded){angle-=90;render()}};
-document.getElementById('right').onclick=()=>{if(loaded){angle+=90;render()}};
-document.getElementById('reset').onclick=()=>{
-if(!loaded)return;
-angle=0;filter='none';brightness=contrast=saturation=100;
-['brightness','contrast','saturation'].forEach(id=>document.getElementById(id).value=100);
-['bv','cv','sv'].forEach(id=>document.getElementById(id).textContent='100%');
-render();
-};
-document.getElementById('download').onclick=()=>{
-if(!loaded)return alert('Upload a photo first.');
-const a=document.createElement('a');
-a.download='BHORI-Edited-Photo.png';
-a.href=canvas.toDataURL('image/png');
-a.click();
-};
+document.getElementById('download').onclick=()=>{if(!loaded)return alert('Upload a photo first.');let a=document.createElement('a');a.download='BHORI-Edited.png';a.href=canvas.toDataURL('image/png');a.click();};
 </script>
 </body>
 </html>
