@@ -1,0 +1,253 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BHORI Video Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#070b18;color:white;font-family:Arial,sans-serif}
+header{padding:17px 5%;display:flex;justify-content:space-between;align-items:center;background:#0d1428;border-bottom:1px solid #263452}
+.logo{font-size:25px;font-weight:900;letter-spacing:3px;color:#00dfff}
+a{color:#8beaff;text-decoration:none}
+main{max-width:1100px;margin:auto;padding:25px 4%}
+h1{font-size:32px;margin-bottom:8px}
+.sub{color:#91a0bd;margin-bottom:25px}
+.panel{background:#111a30;border:1px solid #293957;border-radius:16px;padding:20px;margin-bottom:18px}
+h3{margin-top:0}
+.upload{border:2px dashed #3a5680;padding:28px;text-align:center;border-radius:13px}
+input,button,select{font:inherit}
+input[type=file]{max-width:100%;color:#b8c8df}
+video{width:100%;max-height:480px;background:#000;border-radius:12px;margin-top:15px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+button{border:0;padding:11px 17px;border-radius:9px;background:linear-gradient(100deg,#00bce8,#735bff);color:white;font-weight:bold;cursor:pointer}
+button.secondary{background:#263653}
+button:disabled{opacity:.4;cursor:not-allowed}
+label{display:block;color:#b6c5df;margin:14px 0 7px}
+input[type=number],select{background:#080f20;color:white;border:1px solid #35496a;border-radius:7px;padding:10px;max-width:150px}
+input[type=range]{width:100%;accent-color:#00dfff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+.note{font-size:13px;color:#9aaaca;line-height:1.6}
+#status{color:#7eeaff;margin-top:12px;min-height:20px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">BHORI</div>
+<a href="dashboard.html">← Dashboard</a>
+</header>
+<main>
+<h1>🎬 Video Studio</h1>
+<p class="sub">Your video editing workspace.</p>
+
+<section class="panel">
+<h3>Import Video</h3>
+<div class="upload">
+<p>Choose a video from your device</p>
+<input id="file" type="file" accept="video/*">
+<p class="note">Your video stays in your browser.</p>
+</div>
+<video id="video" controls playsinline></video>
+<div class="controls">
+<button class="secondary" id="play">▶ Play</button>
+<button class="secondary" id="pause">Ⅱ Pause</button>
+<button class="secondary" id="mute">Mute / Unmute</button>
+</div>
+<p id="info" class="note">No video selected.</p>
+</section>
+
+<section class="panel">
+<h3>✂️ Trim Video</h3>
+<p class="note">Select the beginning and ending time in seconds.</p>
+<div class="grid">
+<div>
+<label>Start time (seconds)</label>
+<input id="start" type="number" min="0" value="0" step="0.1">
+</div>
+<div>
+<label>End time (seconds)</label>
+<input id="end" type="number" min="0" value="0" step="0.1">
+</div>
+</div>
+<div class="controls">
+<button id="previewTrim">Preview Trim</button>
+<button id="export">Export Selected Clip</button>
+</div>
+<p class="note">Export records the selected section in real time. Keep this tab open and let playback finish. Supported recording formats depend on your browser.</p>
+<div id="status"></div>
+</section>
+
+<section class="panel">
+<h3>⚙️ Video Controls</h3>
+<div class="grid">
+<div>
+<label>Playback Speed</label>
+<select id="speed">
+<option value="0.5">0.5x</option>
+<option value="0.75">0.75x</option>
+<option value="1" selected>1x Normal</option>
+<option value="1.25">1.25x</option>
+<option value="1.5">1.5x</option>
+<option value="2">2x</option>
+</select>
+</div>
+<div>
+<label>Volume</label>
+<input id="volume" type="range" min="0" max="1" step="0.05" value="1">
+</div>
+</div>
+</section>
+
+<section class="panel">
+<h3>BHORI Studio V1</h3>
+<p class="note">Working features: video import, preview, playback, mute, speed control, trim preview and clip recording export.</p>
+<p class="note">This is the first browser-based version. Multi-track editing, transitions, music layers and advanced effects will be developed separately.</p>
+</section>
+</main>
+<script>
+const video=document.getElementById('video');
+const file=document.getElementById('file');
+const start=document.getElementById('start');
+const end=document.getElementById('end');
+const status=document.getElementById('status');
+let videoURL=null;
+let exporting=false;
+
+function message(t){status.textContent=t}
+function valid(){
+ if(!videoURL){message('Please upload a video first.');return false}
+ const s=Number(start.value),e=Number(end.value);
+ if(!Number.isFinite(s)||!Number.isFinite(e)||s<0||e<=s||e>video.duration){
+ message('Please enter a valid start and end time.');return false}
+ return true;
+}
+file.addEventListener('change',()=>{
+ const f=file.files[0];
+ if(!f)return;
+ if(videoURL)URL.revokeObjectURL(videoURL);
+ videoURL=URL.createObjectURL(f);
+ video.src=videoURL;
+ video.load();
+ document.getElementById('info').textContent='Selected: '+f.name;
+ message('Loading video...');
+});
+video.addEventListener('loadedmetadata',()=>{
+ start.value=0;
+ end.value=video.duration.toFixed(1);
+ start.max=video.duration;
+ end.max=video.duration;
+ document.getElementById('info').textContent=
+ 'Duration: '+video.duration.toFixed(2)+' seconds | '+video.videoWidth+' × '+video.videoHeight;
+ message('Video ready.');
+});
+document.getElementById('play').onclick=()=>{
+ if(!videoURL)return message('Upload a video first.');
+ video.play();
+};
+document.getElementById('pause').onclick=()=>video.pause();
+document.getElementById('mute').onclick=()=>video.muted=!video.muted;
+document.getElementById('speed').onchange=e=>video.playbackRate=Number(e.target.value);
+document.getElementById('volume').oninput=e=>video.volume=Number(e.target.value);
+document.getElementById('previewTrim').onclick=()=>{
+ if(!valid())return;
+ video.currentTime=Number(start.value);
+ video.play();
+ const stopAt=Number(end.value);
+ const check=()=>{
+ if(video.currentTime>=stopAt){video.pause();video.removeEventListener('timeupdate',check)}
+ };
+ video.addEventListener('timeupdate',check);
+ message('Playing selected section.');
+};
+document.getElementById('export').onclick=async()=>{
+ if(!valid()||exporting)return;
+ if(!HTMLCanvasElement.prototype.captureStream||!window.MediaRecorder){
+ return message('Video export recording is not supported in this browser.');
+ }
+ exporting=true;
+ const button=document.getElementById('export');
+ button.disabled=true;
+ const canvas=document.createElement('canvas');
+ canvas.width=video.videoWidth||1280;
+ canvas.height=video.videoHeight||720;
+ const ctx=canvas.getContext('2d');
+ const stream=canvas.captureStream(30);
+ let sourceStream=null;
+ try{
+ if(video.captureStream)sourceStream=video.captureStream();
+ else if(video.mozCaptureStream)sourceStream=video.mozCaptureStream();
+ if(sourceStream){
+ sourceStream.getAudioTracks().forEach(t=>stream.addTrack(t));
+ }
+ }catch(err){}
+ const mimeTypes=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+ const mime=mimeTypes.find(t=>MediaRecorder.isTypeSupported(t));
+ if(!mime){
+ message('No supported recording format found in this browser.');
+ exporting=false;button.disabled=false;return;
+ }
+ let recorder;
+ try{recorder=new MediaRecorder(stream,{mimeType:mime})}
+ catch(err){message('Could not start video export.');exporting=false;button.disabled=false;return}
+ const chunks=[];
+ recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ recorder.onerror=()=>{
+ message('Export failed. Please try again.');
+ exporting=false;button.disabled=false;
+ };
+ recorder.onstop=()=>{
+ const blob=new Blob(chunks,{type:mime});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;a.download='BHORI-Video-Clip.webm';
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
+ stream.getTracks().forEach(t=>t.stop());
+ if(sourceStream)sourceStream.getTracks().forEach(t=>t.stop());
+ exporting=false;button.disabled=false;
+ message('Export finished. Your clip download has started.');
+ };
+ const s=Number(start.value),e=Number(end.value);
+ let animation;
+ const draw=()=>{
+ if(!exporting)return;
+ try{ctx.drawImage(video,0,0,canvas.width,canvas.height)}catch(err){}
+ animation=requestAnimationFrame(draw);
+ };
+ video.pause();
+ video.currentTime=s;
+ await new Promise(resolve=>{
+ const ready=()=>{video.removeEventListener('seeked',ready);resolve()};
+ video.addEventListener('seeked',ready,{once:true});
+ });
+ recorder.start(250);
+ exporting=true;
+ draw();
+ video.playbackRate=1;
+ try{await video.play()}catch(err){
+ recorder.stop();cancelAnimationFrame(animation);
+ message('Could not play video for export.');
+ return;
+ }
+ message('Exporting... please wait for playback to finish.');
+ const finish=()=>{
+ if(!exporting)return;
+ if(video.currentTime>=e){
+ video.pause();
+ cancelAnimationFrame(animation);
+ video.removeEventListener('timeupdate',finish);
+ exporting=false;
+ recorder.stop();
+ }
+ };
+ video.addEventListener('timeupdate',finish);
+ video.addEventListener('ended',()=>{
+ if(recorder.state==='recording'){
+ exporting=false;cancelAnimationFrame(animation);recorder.stop();
+ }
+ },{once:true});
+};
+</script>
+</body>
+</html>
