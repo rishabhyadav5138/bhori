@@ -1,0 +1,388 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BHORI Workspace</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d1c;color:#fff;font-family:Arial,sans-serif}
+header{height:72px;padding:0 5%;display:flex;align-items:center;justify-content:space-between;background:#0d1428;border-bottom:1px solid #263451}
+.logo{font-size:26px;font-weight:900;letter-spacing:3px;background:linear-gradient(90deg,#00eaff,#9270ff);background-clip:text;color:transparent}
+a{color:#80eaff;text-decoration:none}
+main{max-width:1150px;margin:auto;padding:30px 5%}
+h1{font-size:34px;margin-bottom:8px}
+.sub,.muted{color:#8f9db9;line-height:1.6}
+button{border:0;border-radius:9px;padding:11px 16px;background:linear-gradient(100deg,#00bce8,#735bff);color:white;font-weight:bold;cursor:pointer}
+button.secondary{background:#253452}
+button.danger{background:#682b46}
+button:disabled{opacity:.45;cursor:not-allowed}
+input{background:#0a1225;color:white;border:1px solid #334768;border-radius:8px;padding:12px;width:100%;font-size:14px}
+.panel{background:#111a30;border:1px solid #263754;border-radius:17px;padding:20px;margin-top:20px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:15px;margin-top:18px}
+.project{background:#111a30;border:1px solid #2a3b5d;border-radius:14px;padding:17px;min-width:0}
+.project h3{overflow-wrap:anywhere}
+.project small{color:#9aa9c5}
+.project button{margin:5px 4px 0 0}
+.empty{padding:30px;text-align:center;color:#9aa9c5;border:1px dashed #334768;border-radius:12px}
+#assets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:15px}
+.asset{background:#0a1225;border:1px solid #2a3b5d;border-radius:12px;padding:10px;min-width:0}
+.asset img,.asset video{width:100%;height:110px;object-fit:contain;background:#000;border-radius:7px}
+.asset p{font-size:12px;overflow-wrap:anywhere}
+.asset button{font-size:11px;padding:8px}
+#message{color:#7ceaff;min-height:22px;margin-top:12px}
+footer{text-align:center;color:#65728e;padding:30px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">BHORI</div>
+<a href="dashboard.html">← Dashboard</a>
+</header>
+
+<main>
+<h1>Project <span style="color:#00dfff">Workspace</span></h1>
+<p class="sub">Your creative projects, organized in one place.</p>
+
+<section class="panel">
+<h2>Create New Project</h2>
+<input id="projectName" maxlength="80" placeholder="Enter your project name">
+<div class="actions">
+<button id="create">+ Create Project</button>
+</div>
+</section>
+
+<section class="panel">
+<h2>My Projects</h2>
+<p class="muted">Your projects are saved in this browser on this device.</p>
+<div id="projects" class="grid">
+<div class="empty">Loading projects...</div>
+</div>
+</section>
+
+<section class="panel" id="workspace" hidden>
+<h2 id="activeName">Project</h2>
+<p class="muted" id="activeInfo"></p>
+<div class="actions">
+<button id="addFiles">+ Add Photos / Videos</button>
+<button class="secondary" id="exportProject">Export Project Backup</button>
+<button class="secondary" id="closeProject">Close Project</button>
+</div>
+<input type="file" id="fileInput" accept="image/*,video/*" multiple hidden>
+<p id="message"></p>
+<h3>Project Assets</h3>
+<div id="assets"><div class="empty">No assets added yet.</div></div>
+</section>
+</main>
+
+<footer>BHORI © 2026 — Creative Workspace</footer>
+
+<script>
+const DB_NAME='BHORI_Project_Engine';
+const DB_VERSION=1;
+let db;
+let activeProject=null;
+let objectURLs=[];
+
+const $=id=>document.getElementById(id);
+
+function say(text){$('message').textContent=text}
+
+function openDB(){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open(DB_NAME,DB_VERSION);
+  request.onupgradeneeded=()=>{
+   const database=request.result;
+   if(!database.objectStoreNames.contains('projects')){
+    database.createObjectStore('projects',{keyPath:'id'});
+   }
+   if(!database.objectStoreNames.contains('assets')){
+    const store=database.createObjectStore('assets',{keyPath:'id'});
+    store.createIndex('projectId','projectId',{unique:false});
+   }
+  };
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error);
+ });
+}
+
+function transaction(store,mode='readonly'){
+ return db.transaction(store,mode).objectStore(store);
+}
+
+function getAllProjects(){
+ return new Promise((resolve,reject)=>{
+  const req=transaction('projects').getAll();
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+ });
+}
+
+function saveProject(project){
+ return new Promise((resolve,reject)=>{
+  const req=transaction('projects','readwrite').put(project);
+  req.onsuccess=resolve;
+  req.onerror=()=>reject(req.error);
+ });
+}
+
+function deleteProjectRecord(id){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(['projects','assets'],'readwrite');
+  tx.objectStore('projects').delete(id);
+  const index=tx.objectStore('assets').index('projectId');
+  const req=index.openCursor(IDBKeyRange.only(id));
+  req.onsuccess=()=>{
+   const cursor=req.result;
+   if(cursor){cursor.delete();cursor.continue();}
+  };
+  tx.oncomplete=resolve;
+  tx.onerror=()=>reject(tx.error);
+ });
+}
+
+function getAssets(projectId){
+ return new Promise((resolve,reject)=>{
+  const req=transaction('assets').index('projectId').getAll(projectId);
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+ });
+}
+
+function saveAsset(asset){
+ return new Promise((resolve,reject)=>{
+  const req=transaction('assets','readwrite').put(asset);
+  req.onsuccess=resolve;
+  req.onerror=()=>reject(req.error);
+ });
+}
+
+function deleteAsset(id){
+ return new Promise((resolve,reject)=>{
+  const req=transaction('assets','readwrite').delete(id);
+  req.onsuccess=resolve;
+  req.onerror=()=>reject(req.error);
+ });
+}
+
+function makeId(){
+ return crypto.randomUUID?crypto.randomUUID():
+ Date.now().toString(36)+Math.random().toString(36).slice(2);
+}
+
+async function refreshProjects(){
+ const projects=await getAllProjects();
+ projects.sort((a,b)=>b.updatedAt-a.updatedAt);
+ const container=$('projects');
+ container.innerHTML='';
+ if(!projects.length){
+  container.innerHTML='<div class="empty">No projects yet. Create your first project.</div>';
+  return;
+ }
+ projects.forEach(project=>{
+  const card=document.createElement('div');
+  card.className='project';
+  const title=document.createElement('h3');
+  title.textContent=project.name;
+  const date=document.createElement('small');
+  date.textContent='Updated: '+new Date(project.updatedAt).toLocaleString();
+  const actions=document.createElement('div');
+  actions.className='actions';
+  const open=document.createElement('button');
+  open.textContent='Open';
+  open.onclick=()=>openProject(project.id);
+  const rename=document.createElement('button');
+  rename.textContent='Rename';
+  rename.className='secondary';
+  rename.onclick=()=>renameProject(project);
+  const remove=document.createElement('button');
+  remove.textContent='Delete';
+  remove.className='danger';
+  remove.onclick=()=>removeProject(project);
+  actions.append(open,rename,remove);
+  card.append(title,date,actions);
+  container.append(card);
+ });
+}
+
+async function createProject(){
+ const name=$('projectName').value.trim();
+ if(!name){alert('Please enter a project name.');return;}
+ const project={
+  id:makeId(),
+  name,
+  createdAt:Date.now(),
+  updatedAt:Date.now()
+ };
+ try{
+  await saveProject(project);
+  $('projectName').value='';
+  await refreshProjects();
+  await openProject(project.id);
+ }catch(e){alert('Could not save project: '+e.message);}
+}
+
+async function renameProject(project){
+ const name=prompt('Enter new project name:',project.name);
+ if(name===null)return;
+ if(!name.trim())return alert('Project name cannot be empty.');
+ project.name=name.trim();
+ project.updatedAt=Date.now();
+ await saveProject(project);
+ await refreshProjects();
+ if(activeProject===project.id)await openProject(project.id);
+}
+
+async function removeProject(project){
+ if(!confirm('Delete "'+project.name+'" and all its saved assets from this browser?'))return;
+ await deleteProjectRecord(project.id);
+ if(activeProject===project.id)closeProject();
+ await refreshProjects();
+}
+
+function clearURLs(){
+ objectURLs.forEach(url=>URL.revokeObjectURL(url));
+ objectURLs=[];
+}
+
+async function openProject(id){
+ const projects=await getAllProjects();
+ const project=projects.find(p=>p.id===id);
+ if(!project)return;
+ activeProject=id;
+ $('workspace').hidden=false;
+ $('activeName').textContent=project.name;
+ $('activeInfo').textContent='Created: '+new Date(project.createdAt).toLocaleString();
+ await renderAssets();
+ $('workspace').scrollIntoView({behavior:'smooth'});
+}
+
+function closeProject(){
+ activeProject=null;
+ clearURLs();
+ $('workspace').hidden=true;
+ $('assets').innerHTML='';
+}
+
+async function renderAssets(){
+ clearURLs();
+ const assets=await getAssets(activeProject);
+ const area=$('assets');
+ area.innerHTML='';
+ if(!assets.length){
+  area.innerHTML='<div class="empty">No assets added yet.</div>';
+  return;
+ }
+ assets.forEach(asset=>{
+  const card=document.createElement('div');
+  card.className='asset';
+  const url=URL.createObjectURL(asset.blob);
+  objectURLs.push(url);
+  let preview;
+  if(asset.type.startsWith('image/')){
+   preview=document.createElement('img');
+   preview.src=url;
+   preview.alt=asset.name;
+  }else{
+   preview=document.createElement('video');
+   preview.src=url;
+   preview.controls=true;
+   preview.preload='metadata';
+  }
+  const name=document.createElement('p');
+  name.textContent=asset.name;
+  const size=document.createElement('small');
+  size.textContent=(asset.size/1024/1024).toFixed(2)+' MB';
+  const actions=document.createElement('div');
+  const download=document.createElement('button');
+  download.textContent='Download';
+  download.onclick=()=>downloadBlob(asset.blob,asset.name);
+  const remove=document.createElement('button');
+  remove.textContent='Remove';
+  remove.className='danger';
+  remove.onclick=async()=>{
+   if(confirm('Remove this asset from project?')){
+    await deleteAsset(asset.id);
+    await renderAssets();
+   }
+  };
+  actions.append(download,remove);
+  card.append(preview,name,size,actions);
+  area.append(card);
+ });
+}
+
+function downloadBlob(blob,name){
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+
+async function addFiles(files){
+ if(!activeProject)return;
+ const project=(await getAllProjects()).find(p=>p.id===activeProject);
+ if(!project)return;
+ const list=Array.from(files);
+ for(const file of list){
+  if(!file.type.startsWith('image/')&&!file.type.startsWith('video/'))continue;
+  try{
+   await saveAsset({
+    id:makeId(),
+    projectId:activeProject,
+    name:file.name,
+    type:file.type,
+    size:file.size,
+    blob:file,
+    addedAt:Date.now()
+   });
+  }catch(e){
+   say('Storage error: '+e.message+' Try fewer or smaller files.');
+   return;
+  }
+ }
+ project.updatedAt=Date.now();
+ await saveProject(project);
+ await renderAssets();
+ await refreshProjects();
+ say('Files added successfully.');
+}
+
+async function exportBackup(){
+ if(!activeProject)return;
+ const project=(await getAllProjects()).find(p=>p.id===activeProject);
+ const assets=await getAssets(activeProject);
+ const manifest={
+  format:'BHORI Project Backup',
+  version:1,
+  project:{id:project.id,name:project.name,createdAt:project.createdAt,updatedAt:project.updatedAt},
+  assets:assets.map(a=>({id:a.id,name:a.name,type:a.type,size:a.size}))
+ };
+ downloadBlob(new Blob([JSON.stringify(manifest,null,2)],{type:'application/json'}),project.name.replace(/[^\w-]+/g,'_')+'-backup-info.json');
+ say('Project information exported. Media files can be downloaded individually.');
+}
+
+$('create').onclick=createProject;
+$('projectName').addEventListener('keydown',e=>{if(e.key==='Enter')createProject();});
+$('addFiles').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=async e=>{
+ await addFiles(e.target.files);
+ e.target.value='';
+};
+$('exportProject').onclick=exportBackup;
+$('closeProject').onclick=closeProject;
+
+(async()=>{
+ try{
+  if(!('indexedDB' in window))throw new Error('IndexedDB is unavailable in this browser.');
+  db=await openDB();
+  await refreshProjects();
+ }catch(e){
+  $('projects').innerHTML='<div class="empty">Workspace could not start: '+e.message+'</div>';
+ }
+})();
+</script>
+</body>
+</html>
