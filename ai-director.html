@@ -1,0 +1,344 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BHORI AI Director</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#070b18;color:#fff;font-family:Arial,sans-serif}
+header{padding:17px 5%;background:#0e152a;border-bottom:1px solid #293957;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:900;letter-spacing:3px;background:linear-gradient(90deg,#00eaff,#9870ff);background-clip:text;color:transparent}
+a{color:#7eeaff;text-decoration:none}
+main{max-width:1100px;margin:auto;padding:30px 5%}
+h1{font-size:34px;margin-bottom:8px}
+.sub,.muted{color:#98a7c3;line-height:1.6}
+.panel{background:#111a30;border:1px solid #293957;border-radius:17px;padding:20px;margin-top:20px}
+label{display:block;margin:16px 0 8px;color:#c0cce0}
+input,select,textarea{width:100%;padding:13px;background:#091226;color:#fff;border:1px solid #35496c;border-radius:9px;font:inherit}
+textarea{min-height:125px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+button{border:0;border-radius:9px;padding:12px 17px;background:linear-gradient(100deg,#00bce8,#735bff);color:#fff;font-weight:bold;cursor:pointer}
+button.secondary{background:#263653}
+button.danger{background:#682b46}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.output{background:#091226;border:1px solid #293957;border-radius:12px;padding:17px;margin-top:15px;line-height:1.7}
+.scene{border-left:3px solid #00dfff;padding:12px 15px;margin:14px 0;background:#101c34;border-radius:0 10px 10px 0}
+.scene h3{margin:0 0 7px}
+.scene p{margin:5px 0;color:#b4c3da}
+.tag{display:inline-block;background:#1a3151;color:#8ceaff;padding:6px 10px;border-radius:20px;font-size:11px;margin:4px}
+#result{display:none}
+#status{color:#7ceaff;min-height:20px;margin-top:12px}
+footer{text-align:center;padding:30px;color:#64728e;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">BHORI</div>
+<a href="dashboard.html">← Dashboard</a>
+</header>
+
+<main>
+<h1>AI <span style="color:#00dfff">Director</span></h1>
+<p class="sub">Turn your creative ideas into organized production plans.</p>
+
+<section class="panel">
+<h2>01 — Create Your Project</h2>
+
+<label>What do you want to create?</label>
+<select id="type">
+<option value="video">Cinematic Video</option>
+<option value="short">YouTube Short / Reel</option>
+<option value="ad">Advertisement</option>
+<option value="story">Story Video</option>
+<option value="photo">Photo / Image Concept</option>
+</select>
+
+<label>Describe your idea</label>
+<textarea id="idea" maxlength="2000" placeholder="Example: Create a cinematic travel video showing beautiful mountains, a river and a sunrise..."></textarea>
+
+<div class="grid">
+<div>
+<label>Visual Style</label>
+<select id="style">
+<option>Cinematic</option>
+<option>Realistic</option>
+<option>3D Animation</option>
+<option>Documentary</option>
+<option>Professional Commercial</option>
+<option>Creative Fantasy</option>
+</select>
+</div>
+<div>
+<label>Duration</label>
+<select id="duration">
+<option value="15">15 Seconds</option>
+<option value="30">30 Seconds</option>
+<option value="60" selected>60 Seconds</option>
+<option value="90">90 Seconds</option>
+<option value="180">3 Minutes</option>
+<option value="300">5 Minutes</option>
+</select>
+</div>
+<div>
+<label>Aspect Ratio</label>
+<select id="ratio">
+<option>16:9 Landscape</option>
+<option>9:16 Portrait</option>
+<option>1:1 Square</option>
+<option>4:5 Portrait</option>
+</select>
+</div>
+</div>
+
+<div class="actions">
+<button id="generate">✦ Generate Production Plan</button>
+<button class="secondary" id="clear">Clear</button>
+</div>
+<p id="status"></p>
+</section>
+
+<section class="panel" id="result">
+<h2>02 — Your Creative Plan</h2>
+<div id="summary" class="output"></div>
+<h3 style="margin-top:25px">Storyboard / Scene Breakdown</h3>
+<div id="scenes"></div>
+<h3>Voice-over Script</h3>
+<div id="voice" class="output"></div>
+<h3>Editing Direction</h3>
+<div id="editing" class="output"></div>
+<h3>Production Checklist</h3>
+<div id="checklist" class="output"></div>
+<div class="actions">
+<button id="save">Save Plan</button>
+<button class="secondary" id="download">Download Plan</button>
+<button class="secondary" id="copy">Copy Plan</button>
+</div>
+</section>
+
+<section class="panel">
+<h2>03 — Saved Plans</h2>
+<div id="saved" class="muted">No saved plans yet.</div>
+</section>
+</main>
+
+<footer>BHORI © 2026 — Creative Technology Platform</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+let currentPlan=null;
+let plans=[];
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+function makeScenes(type,duration,idea,style){
+ const photo=type==='photo';
+ const short=type==='short';
+ const count=photo?1:Math.min(8,Math.max(3,Math.ceil(duration/15)));
+ const sceneNames=photo?
+ ['Main Composition']:
+ short?
+ ['Opening Hook','Main Visual','Key Moment','Closing']:
+ ['Opening','Introduction','Development','Main Highlight','Emotional Moment','Climax','Closing','Final Frame'];
+ const scenes=[];
+ for(let i=0;i<count;i++){
+  const start=Math.round(i*duration/count);
+  const end=Math.round((i+1)*duration/count);
+  const name=sceneNames[i]||('Scene '+(i+1));
+  scenes.push({
+   name,
+   time:photo?'Still Image':start+'s – '+end+'s',
+   visual:photo?
+    'Create one strong central composition based on: '+idea:
+    'Show a visual moment related to: '+idea,
+   camera:photo?
+    'Choose a clear composition, balanced lighting and strong focal point.':
+    ['Wide establishing shot','Slow camera movement','Medium shot with visual detail','Close-up for emphasis','Dynamic tracking shot','Emotional close-up','Wide closing shot','Final hero frame'][i]||'Use a controlled cinematic camera movement.',
+   direction:style+' visual treatment. Keep colours, subjects and continuity consistent.'
+  });
+ }
+ return scenes;
+}
+
+function makeVoice(type,idea){
+ if(type==='photo')return 'IMAGE CONCEPT: '+idea+'\n\nSuggested caption: Turn your imagination into a visual story.';
+ return 'OPENING: Every great story begins with an idea.\n\nMAIN: '+idea+'\n\nBUILD-UP: Bring the important moments to life with clear visuals and engaging storytelling.\n\nENDING: Turn your imagination into something unforgettable.';
+}
+
+function generate(){
+ const idea=$('idea').value.trim();
+ if(!idea){$('status').textContent='Please describe your creative idea first.';return;}
+ const type=$('type').value;
+ const duration=Number($('duration').value);
+ const style=$('style').value;
+ const ratio=$('ratio').value;
+ const scenes=makeScenes(type,duration,idea,style);
+ const plan={
+  id:Date.now(),
+  title:idea.length>55?idea.slice(0,55)+'...':idea,
+  type,idea,duration,style,ratio,
+  scenes,
+  voice:makeVoice(type,idea),
+  created:new Date().toISOString()
+ };
+ currentPlan=plan;
+ renderPlan(plan);
+ $('status').textContent='Production plan created.';
+}
+
+function renderPlan(plan){
+ $('result').style.display='block';
+ $('summary').innerHTML=
+ '<strong>Project:</strong> '+escapeHTML(plan.title)+
+ '<br><strong>Type:</strong> '+escapeHTML(plan.type)+
+ '<br><strong>Style:</strong> '+escapeHTML(plan.style)+
+ '<br><strong>Duration:</strong> '+(plan.type==='photo'?'Still image':plan.duration+' seconds')+
+ '<br><strong>Format:</strong> '+escapeHTML(plan.ratio)+
+ '<br><br><strong>Creative Idea:</strong><br>'+escapeHTML(plan.idea);
+ $('scenes').innerHTML='';
+ plan.scenes.forEach((scene,i)=>{
+  const div=document.createElement('div');
+  div.className='scene';
+  const h=document.createElement('h3');
+  h.textContent=(i+1)+'. '+scene.name;
+  const p=document.createElement('p');
+  p.textContent='Time: '+scene.time;
+  const v=document.createElement('p');
+  v.textContent='Visual: '+scene.visual;
+  const c=document.createElement('p');
+  c.textContent='Camera: '+scene.camera;
+  const d=document.createElement('p');
+  d.textContent='Direction: '+scene.direction;
+  div.append(h,p,v,c,d);
+  $('scenes').append(div);
+ });
+ $('voice').textContent=plan.voice;
+ $('editing').textContent=
+ 'Visual style: '+plan.style+
+ '\nAspect ratio: '+plan.ratio+
+ '\n\n1. Arrange scenes in storyboard order.'+
+ '\n2. Maintain consistent visual colours.'+
+ '\n3. Use transitions that match the scene.'+
+ '\n4. Balance music and voice-over.'+
+ '\n5. Review the final sequence before export.';
+ $('checklist').innerHTML=[
+ 'Confirm the project concept',
+ 'Prepare images and video assets',
+ 'Create or capture each scene',
+ 'Record or prepare voice-over',
+ 'Add music and sound effects',
+ 'Complete editing and review',
+ 'Export the final project'
+ ].map(item=>'☐ '+escapeHTML(item)).join('<br>');
+ $('result').scrollIntoView({behavior:'smooth'});
+}
+
+function planText(plan){
+ return [
+ 'BHORI AI DIRECTOR — PRODUCTION PLAN',
+ 'Project: '+plan.title,
+ 'Type: '+plan.type,
+ 'Style: '+plan.style,
+ 'Duration: '+plan.duration+' seconds',
+ 'Format: '+plan.ratio,
+ 'Idea: '+plan.idea,
+ '',
+ 'STORYBOARD',
+ ...plan.scenes.flatMap((s,i)=>[
+  (i+1)+'. '+s.name+' ('+s.time+')',
+  'Visual: '+s.visual,
+  'Camera: '+s.camera,
+  'Direction: '+s.direction,''
+ ]),
+ 'VOICE-OVER',
+ plan.voice,
+ '',
+ 'EDITING DIRECTION',
+ 'Arrange scenes, maintain visual consistency, balance audio and review before export.'
+ ].join('\n');
+}
+
+function downloadText(text,name){
+ const blob=new Blob([text],{type:'text/plain;charset=utf-8'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+
+function savePlan(){
+ if(!currentPlan)return;
+ plans.unshift(currentPlan);
+ try{
+  localStorage.setItem('bhori_director_plans',JSON.stringify(plans));
+  renderSaved();
+  $('status').textContent='Plan saved in this browser.';
+ }catch(e){
+  plans.shift();
+  $('status').textContent='Storage is full. Download your plan instead.';
+ }
+}
+
+function renderSaved(){
+ $('saved').innerHTML='';
+ if(!plans.length){
+  $('saved').textContent='No saved plans yet.';
+  return;
+ }
+ plans.forEach((plan,index)=>{
+  const row=document.createElement('div');
+  row.className='output';
+  const title=document.createElement('strong');
+  title.textContent=plan.title;
+  const info=document.createElement('p');
+  info.textContent=plan.type+' • '+plan.style;
+  const open=document.createElement('button');
+  open.textContent='Open';
+  open.onclick=()=>{currentPlan=plan;renderPlan(plan)};
+  const del=document.createElement('button');
+  del.textContent='Delete';
+  del.className='danger';
+  del.onclick=()=>{
+   if(!confirm('Delete this saved plan?'))return;
+   plans.splice(index,1);
+   localStorage.setItem('bhori_director_plans',JSON.stringify(plans));
+   renderSaved();
+  };
+  row.append(title,info,open,del);
+  $('saved').append(row);
+ });
+}
+
+$('generate').onclick=generate;
+$('clear').onclick=()=>{
+ $('idea').value='';
+ $('status').textContent='Input cleared.';
+};
+$('save').onclick=savePlan;
+$('download').onclick=()=>{
+ if(currentPlan)downloadText(planText(currentPlan),'BHORI-Production-Plan.txt');
+};
+$('copy').onclick=async()=>{
+ if(!currentPlan)return;
+ try{
+  await navigator.clipboard.writeText(planText(currentPlan));
+  $('status').textContent='Plan copied.';
+ }catch(e){$('status').textContent='Copy unavailable. Use Download Plan.';}
+};
+
+try{
+ const stored=JSON.parse(localStorage.getItem('bhori_director_plans')||'[]');
+ if(Array.isArray(stored))plans=stored.filter(p=>p&&Array.isArray(p.scenes));
+ renderSaved();
+}catch(e){
+ plans=[];
+ renderSaved();
+}
+</script>
+</body>
+</html>
